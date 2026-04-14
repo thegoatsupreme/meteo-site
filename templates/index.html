@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Météo Futuriste</title>
+
+<style>
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b1020;
+    color: white;
+    display: flex;
+    height: 100vh;
+}
+
+/* SIDEBAR */
+#sidebar {
+    width: 280px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.day {
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.day:hover {
+    background: rgba(255,255,255,0.2);
+    transform: scale(1.03);
+}
+
+/* CONTENT */
+#content {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+}
+
+.card {
+    border-radius: 18px;
+    padding: 25px;
+    margin: 15px 0;
+    color: white;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    overflow: hidden;
+}
+
+/* overlay sombre pour lisibilité */
+.card::before {
+    content: "";
+    position: absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    background: rgba(0,0,0,0.45);
+}
+
+.card-content {
+    position: relative;
+    z-index: 2;
+}
+
+/* HEADER */
+h1 {
+    margin-top: 0;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="sidebar">
+    <h2>📅 Jours</h2>
+
+    {% for day, data in days.items() %}
+        <div class="day" onclick="showDay('{{ day }}')">
+            {{ day }}
+        </div>
+    {% endfor %}
+</div>
+
+<div id="content">
+
+    <h1>🌦️ Météo LECUYER</h1>
+
+    <div class="card">
+        <div class="card-content">
+            <h2>🟢 Maintenant</h2>
+            <p>🌡️ {{ current.temp }} °C</p>
+            <p>💨 {{ current.wind|round }} km/h</p>
+            <p>💧 {{ current.humidity }}%</p>
+            <p>☁️ {{ current.description }}</p>
+        </div>
+    </div>
+
+    <div id="dayContent" class="card">
+        <div class="card-content">
+            Clique sur un jour 👈
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const data = JSON.parse('{{ days | tojson | safe }}');
+
+/* IMAGES METEO */
+function getWeatherImage(clouds, rain) {
+
+    if (rain > 70) {
+        return "https://medias.pourlascience.fr/api/v1/images/view/5a82b0458fe56f68e03ff491/wide_1000-webp/image.jpg"; // pluie
+    }
+
+    if (clouds > 75) {
+        return "https://images.unsplash.com/photo-1534088568595-a066f410bcda"; // nuages
+    }
+
+    if (clouds > 40) {
+        return "https://cdn2.webmanagercenter.com/di/wp-content/uploads/2012/11/meteo-22112012.jpg"; // partiellement nuageux
+    }
+
+    return "https://maghrebemergent.news/fr/wp-content/uploads/2025/05/Soleil-Algerie.jpg"; // soleil
+}
+
+/* AFFICHAGE JOUR */
+function showDay(day) {
+
+    let d = data[day];
+
+    let html = `<h2>📆 ${day}</h2>`;
+
+    for (let i = 0; i < d.length; i++) {
+
+        let item = d[i];
+
+        let img = getWeatherImage(item.clouds, item.rain || 0);
+
+        html += `
+        <div class="card" style="background-image:url('${img}')">
+            <div class="card-content">
+                <h2>🕒 ${item.hour}h</h2>
+                <p>🌡️ ${Math.round(item.temp)}°C</p>
+                <p>☁️ ${item.clouds}% nuages</p>
+                <p>💨 ${Math.round(item.wind)} km/h</p>
+            </div>
+        </div>
+        `;
+    }
+
+    document.getElementById("dayContent").innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>
